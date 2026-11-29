@@ -275,6 +275,9 @@ struct airoha_xpon_data_path_state {
 	bool configured;
 };
 
+/* Rolling 4 s intake/handoff history copied aside on the first overrun. */
+#define AIROHA_XPON_MBI_TRACE_LEN 16
+
 struct airoha_xpon_mbi_trace_sample {
 	unsigned long jiffies;
 	u32 xgem_rx;
@@ -400,8 +403,6 @@ struct airoha_xpon {
 
 /* Wedge sampling rides the 250 ms link poll. */
 #define AIROHA_XPON_MBI_SAMPLE_MS 250
-/* Rolling 4 s intake/handoff history copied aside on the first overrun. */
-#define AIROHA_XPON_MBI_TRACE_LEN 16
 
 static inline u32 airoha_xgpon_read(struct airoha_xpon *xpon, u32 reg)
 {

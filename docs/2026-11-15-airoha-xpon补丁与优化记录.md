@@ -19,13 +19,10 @@
 | PLOAMd IRQ 锁反转 + AES 切换超时传播 | 移植上游 #1：修 PLOAMd IRQ 锁反转，AES key switch 超时向上传播 | `5898477` | 待验收（已上机） | PLOAMd 事件不丢不挂；AES key switch 失败能上报 |
 | MBI RX 卡死现场与分段诊断 | 纯观测：首 overrun 时快照 PHY sync/PLOAMd FIFO/XGEM RX/MBI stop 并打环形增量；O5 稳态 idle 采样；latched 值跨 epoch 保留 | `ea612e5` | 待验收（11-24 已上机） | 不改阈值与复位路径；采集与判读见第三节 |
 | MBI 250ms 预故障环形观测 | 纯观测：采样 5 s→250 ms、保留 16 点≈4 s；首 overrun 冻结 `mbi_fault_trace` 并打增量+逐点；`bwm_check`/`rx_error` 记本 epoch 首现时间；`mac` dump 增实时 XGEM/XGTC/PLOAMD | `04f2b21`、`da601b9`（修宏定义顺序） | 11-29 已上机（等故障判读） | `04f2b21` 首编即失败（`AIROHA_XPON_MBI_TRACE_LEN` 定义在结构体之后），`da601b9` 前移定义并在容器内核树整模块编译通过；11-29 当前固件已带该补丁，debugfs `mbi_trace_count=16` 采样运行；下次 MBI 卡死按 `MBI pre-fault trace` 逐点判先后；读 `mac` 对比实时计数 |
+| PON RX 环水位与 GDM2 丢包采样 | 250 ms 采样同 tick 读取 `airoha_eth` 新增的 q0/21..23 环空槽（head−dma_idx）、page_pool 补位失败、GDM2 RX MIB（OK/FC/RC/OVERFLOW/ERROR_DROP）与 CHN_RLS；冻结进 `mbi_fault_trace` 并打印增量，`mac` 增 `mbi_diag` 实时行 | `c77cc60` | — | 配套固件补丁 `bf67d0f36c`；同内容已在 main `2b7a3b1`；待编译上机核 `mbi_diag` 与首故障两行 |
 | 忽略 IDE 与 tmp、忽略文件补末尾换行 | 忽略 IDE 与 tmp 目录，忽略文件补末尾换行 | `1971bd6`、`bd82f7a` | — | 仅仓库整理，不进固件 |
 
 ## 二、相对主分支（bugfix 新增）
-
-| 优化项 | 优化方案简介 | 关联提交 | 验收状态 | 验收说明 |
-|---|---|---|---|---|
-| PON RX 环水位与 GDM2 丢包采样 | 250 ms 采样同 tick 读取 `airoha_eth` 新增的 q0/21..23 环空槽（head−dma_idx）、page_pool 补位失败、GDM2 RX MIB（OK/FC/RC/OVERFLOW/ERROR_DROP）与 CHN_RLS；冻结进 `mbi_fault_trace` 并打印增量，`mac` 增 `mbi_diag` 实时行 | `c77cc60` | — | 配套固件补丁 `bf67d0f36c`；待编译上机核 `mbi_diag` 与首故障两行 |
 
 本轮其余驱动代码项为空；RX 环、QDMA 诊断、SRAM 与 fullcone2 均在 PonWrt 固件仓库记录。
 

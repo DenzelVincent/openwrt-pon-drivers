@@ -571,7 +571,7 @@ static int pon_mac_debug_show(struct seq_file *m, void *unused)
 				&xpon->mbi_fault_trace[i];
 
 			seq_printf(m,
-			           "mbi_fault_trace[%u]: at_ms=%u xgem=%u xgtc=%u ploamd=%u delivered=%llu dropped=%llu bwm=0x%08x rx_error=0x%08x\n",
+			           "mbi_fault_trace[%u]: at_ms=%u xgem=%u xgtc=%u ploamd=%u delivered=%llu dropped=%llu bwm=0x%08x rx_error=0x%08x free=%u/%u/%u/%u alloc=%llu ok=%llu fc=%u rc=%u ovf=%u err=%u chn=0x%08x\n",
 			           i, jiffies_to_msecs(sample->jiffies),
 			           sample->xgem_rx, sample->xgtc_rx,
 			           sample->ploamd_rx,
@@ -579,7 +579,37 @@ static int pon_mac_debug_show(struct seq_file *m, void *unused)
 				                    sample->delivered : 0),
 			           (unsigned long long)(sample->delivered_valid ?
 				                    sample->dropped : 0),
-			           sample->bwm_check, sample->rx_error);
+			           sample->bwm_check, sample->rx_error,
+			           sample->ring_free[0], sample->ring_free[1],
+			           sample->ring_free[2], sample->ring_free[3],
+			           (unsigned long long)sample->alloc_fail,
+			           (unsigned long long)sample->gdm_rx_ok,
+			           sample->gdm_rx_fc_drop,
+			           sample->gdm_rx_rc_drop,
+			           sample->gdm_rx_overflow_drop,
+			           sample->gdm_rx_error_drop,
+			           sample->gdm_chn_rls);
+		}
+
+		if (xpon->mbi_trace_count) {
+			u32 latest = (xpon->mbi_trace_head +
+			              AIROHA_XPON_MBI_TRACE_LEN - 1) %
+			             AIROHA_XPON_MBI_TRACE_LEN;
+			const struct airoha_xpon_mbi_trace_sample *sample =
+				&xpon->mbi_trace[latest];
+
+			seq_printf(m,
+			           "mbi_diag: valid=%d free=%u/%u/%u/%u alloc_fail=%llu gdm_ok=%llu fc=%u rc=%u ovf=%u err=%u chn_rls=0x%08x\n",
+			           sample->diag_valid,
+			           sample->ring_free[0], sample->ring_free[1],
+			           sample->ring_free[2], sample->ring_free[3],
+			           (unsigned long long)sample->alloc_fail,
+			           (unsigned long long)sample->gdm_rx_ok,
+			           sample->gdm_rx_fc_drop,
+			           sample->gdm_rx_rc_drop,
+			           sample->gdm_rx_overflow_drop,
+			           sample->gdm_rx_error_drop,
+			           sample->gdm_chn_rls);
 		}
 	}
 out:

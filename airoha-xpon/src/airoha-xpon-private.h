@@ -3,6 +3,7 @@
 #define _AIROHA_XPON_PRIVATE_H_
 
 #include <airoha-pon-frontend.h>
+#include <linux/airoha-eth.h>
 #include <linux/atomic.h>
 #include <linux/bitfield.h>
 #include <linux/io.h>
@@ -287,6 +288,16 @@ struct airoha_xpon_mbi_trace_sample {
 	u64 dropped;
 	u32 bwm_check;
 	u32 rx_error;
+	/* RX drain state sampled on the same tick; valid only with diag_valid. */
+	u16 ring_free[AIROHA_PON_DIAG_RING_MAX];
+	u64 alloc_fail;
+	u64 gdm_rx_ok;
+	u32 gdm_rx_fc_drop;
+	u32 gdm_rx_rc_drop;
+	u32 gdm_rx_overflow_drop;
+	u32 gdm_rx_error_drop;
+	u32 gdm_chn_rls;
+	bool diag_valid;
 	bool delivered_valid;
 };
 

@@ -308,35 +308,54 @@ static void airoha_xpon_xgpon_log_first_mbi_overrun(struct airoha_xpon *xpon,
 
 	/* The oldest sample anchors deltas that show which segment stopped. */
 	{
+		const struct airoha_xpon_mbi_trace_sample *oldest =
+			&xpon->mbi_fault_trace[0];
+		const struct airoha_xpon_mbi_trace_sample *newest =
+			&xpon->mbi_fault_trace[trace_count - 1];
 		u64 delivered_delta = 0, dropped_delta = 0;
+		u64 alloc_delta = 0, ok_delta = 0;
 
-		if (xpon->mbi_fault_trace[0].delivered_valid &&
-		    xpon->mbi_fault_trace[trace_count - 1].delivered_valid) {
+		if (oldest->delivered_valid && newest->delivered_valid) {
 			delivered_delta =
-				xpon->mbi_fault_trace[trace_count - 1].delivered -
-				xpon->mbi_fault_trace[0].delivered;
+				newest->delivered - oldest->delivered;
 			dropped_delta =
-				xpon->mbi_fault_trace[trace_count - 1].dropped -
-				xpon->mbi_fault_trace[0].dropped;
+				newest->dropped - oldest->dropped;
 		}
 		dev_warn(xpon->dev,
 		         "MBI pre-fault trace: %u samples over %u ms; xgem +%u xgtc +%u ploamd +%u delivered +%llu dropped +%llu\n",
 		         trace_count,
-		         jiffies_to_msecs(jiffies -
-		                          xpon->mbi_fault_trace[0].jiffies),
-		         xgem_rx - xpon->mbi_fault_trace[0].xgem_rx,
+		         jiffies_to_msecs(jiffies - oldest->jiffies),
+		         xgem_rx - oldest->xgem_rx,
 		         airoha_xgpon_read(xpon, AIROHA_XGPON_RX_XGTC_CNT) -
-			         xpon->mbi_fault_trace[0].xgtc_rx,
+			         oldest->xgtc_rx,
 		         airoha_xgpon_read(xpon, AIROHA_XGPON_RX_PLOAMD_CNT) -
-			         xpon->mbi_fault_trace[0].ploamd_rx,
+			         oldest->ploamd_rx,
 		         (unsigned long long)delivered_delta,
 		         (unsigned long long)dropped_delta);
+
+		if (!oldest->diag_valid || !newest->diag_valid)
+			goto trace_dump;
+		alloc_delta = newest->alloc_fail - oldest->alloc_fail;
+		ok_delta = newest->gdm_rx_ok - oldest->gdm_rx_ok;
+		dev_warn(xpon->dev,
+		         "MBI pre-fault rx chain: free q0/q21/q22/q23=%u/%u/%u/%u alloc_fail +%llu gdm_ok +%llu fc +%u rc +%u ovf +%u err +%u chn_rls=0x%08x\n",
+		         newest->ring_free[0], newest->ring_free[1],
+		         newest->ring_free[2], newest->ring_free[3],
+		         (unsigned long long)alloc_delta,
+		         (unsigned long long)ok_delta,
+		         newest->gdm_rx_fc_drop - oldest->gdm_rx_fc_drop,
+		         newest->gdm_rx_rc_drop - oldest->gdm_rx_rc_drop,
+		         newest->gdm_rx_overflow_drop -
+			         oldest->gdm_rx_overflow_drop,
+		         newest->gdm_rx_error_drop - oldest->gdm_rx_error_drop,
+		         newest->gdm_chn_rls);
 	}
 
+trace_dump:
 	/* Every other 250 ms sample keeps each line readable in syslog. */
 	for (i = 0; i < trace_count; i += 2)
 		dev_warn(xpon->dev,
-		         "  MBI trace t-%u ms: xgem=%u xgtc=%u ploamd=%u delivered=%llu dropped=%llu bwm=0x%08x rx_error=0x%08x\n",
+		         "  MBI trace t-%u ms: xgem=%u xgtc=%u ploamd=%u delivered=%llu dropped=%llu bwm=0x%08x rx_error=0x%08x free=%u/%u/%u/%u alloc=%llu ok=%llu fc=%u rc=%u ovf=%u err=%u chn=0x%08x\n",
 		         jiffies_to_msecs(jiffies -
 		                          xpon->mbi_fault_trace[i].jiffies),
 		         xpon->mbi_fault_trace[i].xgem_rx,
@@ -349,7 +368,18 @@ static void airoha_xpon_xgpon_log_first_mbi_overrun(struct airoha_xpon *xpon,
 				  .delivered_valid ?
 				  xpon->mbi_fault_trace[i].dropped : 0),
 		         xpon->mbi_fault_trace[i].bwm_check,
-		         xpon->mbi_fault_trace[i].rx_error);
+		         xpon->mbi_fault_trace[i].rx_error,
+		         xpon->mbi_fault_trace[i].ring_free[0],
+		         xpon->mbi_fault_trace[i].ring_free[1],
+		         xpon->mbi_fault_trace[i].ring_free[2],
+		         xpon->mbi_fault_trace[i].ring_free[3],
+		         (unsigned long long)xpon->mbi_fault_trace[i].alloc_fail,
+		         (unsigned long long)xpon->mbi_fault_trace[i].gdm_rx_ok,
+		         xpon->mbi_fault_trace[i].gdm_rx_fc_drop,
+		         xpon->mbi_fault_trace[i].gdm_rx_rc_drop,
+		         xpon->mbi_fault_trace[i].gdm_rx_overflow_drop,
+		         xpon->mbi_fault_trace[i].gdm_rx_error_drop,
+		         xpon->mbi_fault_trace[i].gdm_chn_rls);
 }
 
 irqreturn_t airoha_xpon_xgpon_irq(struct airoha_xpon *xpon)

@@ -428,6 +428,7 @@ static void airoha_xpon_mbi_trace_push_locked(
 {
 	struct airoha_xpon_mbi_trace_sample *sample;
 	u32 bwm_check, rx_error;
+	unsigned int i;
 
 	bwm_check = airoha_xgpon_read(xpon, AIROHA_XGPON_DBG_BWM_CHK_STS);
 	rx_error = airoha_xgpon_read(xpon, AIROHA_XGPON_RX_ERR_STS);
@@ -441,6 +442,32 @@ static void airoha_xpon_mbi_trace_push_locked(
 	sample->dropped = stats_valid ? stats->rx_descriptors_dropped : 0;
 	sample->bwm_check = bwm_check;
 	sample->rx_error = rx_error;
+	sample->diag_valid = stats_valid && stats->ring_count;
+	sample->alloc_fail = 0;
+	sample->gdm_rx_ok = 0;
+	sample->gdm_rx_fc_drop = 0;
+	sample->gdm_rx_rc_drop = 0;
+	sample->gdm_rx_overflow_drop = 0;
+	sample->gdm_rx_error_drop = 0;
+	sample->gdm_chn_rls = 0;
+	for (i = 0; i < ARRAY_SIZE(sample->ring_free); i++)
+		sample->ring_free[i] = 0;
+
+	if (sample->diag_valid) {
+		for (i = 0; i < ARRAY_SIZE(sample->ring_free); i++) {
+			if (i >= stats->ring_count)
+				break;
+			sample->ring_free[i] = stats->rings[i].free;
+			sample->alloc_fail += stats->rings[i].alloc_fail;
+		}
+		sample->gdm_rx_ok = (u64)stats->gdm_rx_ok_pkt_h << 32 |
+				    stats->gdm_rx_ok_pkt_l;
+		sample->gdm_rx_fc_drop = stats->gdm_rx_fc_drop;
+		sample->gdm_rx_rc_drop = stats->gdm_rx_rc_drop;
+		sample->gdm_rx_overflow_drop = stats->gdm_rx_overflow_drop;
+		sample->gdm_rx_error_drop = stats->gdm_rx_error_drop;
+		sample->gdm_chn_rls = stats->gdm_chn_rls;
+	}
 	sample->delivered_valid = stats_valid;
 	xpon->mbi_trace_head = (xpon->mbi_trace_head + 1) %
 	                       AIROHA_XPON_MBI_TRACE_LEN;
@@ -510,12 +537,15 @@ static void airoha_xpon_mbi_wedge_report_locked(struct airoha_xpon *xpon)
 
 	ret = airoha_eth_pon_get_datapath_stats(xpon->pon_netdev, &stats);
 	dev_warn(xpon->dev,
-	         "MBI RX overrun storm: XGEM RX changed %u ms ago, GDM RX delivered changed %u ms ago (xgem_rx=%u delivered=%llu dropped=%llu)\n",
+	         "MBI RX overrun storm: XGEM RX changed %u ms ago, GDM RX delivered changed %u ms ago (xgem_rx=%u delivered=%llu dropped=%llu q0_free=%u fc=%u ovf=%u)\n",
 	         airoha_xpon_mbi_idle_ms(xpon->mbi_xgem_change_jiffies),
 	         airoha_xpon_mbi_idle_ms(xpon->mbi_delivered_change_jiffies),
 	         airoha_xgpon_read(xpon, AIROHA_XGPON_RX_XGEM_CNT),
 	         ret ? 0 : stats.rx_packets_delivered,
-	         ret ? 0 : stats.rx_descriptors_dropped);
+	         ret ? 0 : stats.rx_descriptors_dropped,
+	         ret ? 0 : stats.rings[0].free,
+	         ret ? 0 : stats.gdm_rx_fc_drop,
+	         ret ? 0 : stats.gdm_rx_overflow_drop);
 }
 
 static void airoha_xpon_link_work(struct work_struct *work)

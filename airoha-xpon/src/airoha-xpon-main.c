@@ -459,12 +459,9 @@ static void airoha_xpon_link_work(struct work_struct *work)
 	if (!airoha_xpon_mode_is_epon(xpon->active_mode)) {
 		int restart = atomic_xchg(&xpon->mac_restart_pending, 0);
 
-		if (restart) {
-			if (restart == AIROHA_XPON_RESTART_MBI_OVERRUN)
-				xpon->stats.mbi_reset_count++;
+		if (restart)
 			airoha_xpon_xgpon_restart_mac(xpon, restart == AIROHA_XPON_RESTART_MBI_OVERRUN ?
 				"RX MBI overrun" : "OLT Deactivate");
-		}
 		if (atomic_xchg(&xpon->data_path_retry_pending, 0))
 			airoha_xpon_retry_data_paths(xpon);
 	}

@@ -184,7 +184,6 @@ struct airoha_xpon_stats {
 	unsigned int mac_error_irq_count;
 	unsigned int rx_mbi_header_overrun_irq_count;
 	unsigned int rx_mbi_payload_overrun_irq_count;
-	unsigned int mbi_reset_count;
 	unsigned int tx_late_error_count;
 	unsigned int tx_resync_count;
 	unsigned int tx_resync_failure_count;

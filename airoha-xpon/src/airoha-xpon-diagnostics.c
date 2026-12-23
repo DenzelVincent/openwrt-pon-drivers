@@ -501,10 +501,7 @@ static int pon_mac_debug_show(struct seq_file *m, void *unused)
 		           "rx_error: 0x%08x\n"
 		           "bwmap_check_control: 0x%08x\n"
 		           "bwmap_check_status: 0x%08x\n"
-		           "mbi_mpi_stop: 0x%08x\n"
-		           "mbi_header_overrun_irq: %u\n"
-		           "mbi_payload_overrun_irq: %u\n"
-		           "mbi_reset: %u\n",
+		           "mbi_mpi_stop: 0x%08x\n",
 		           airoha_xgpon_read(xpon, AIROHA_XGPON_INT_STATUS),
 		           airoha_xgpon_read(xpon, AIROHA_XGPON_INT_ENABLE),
 		           airoha_xgpon_read(xpon, AIROHA_XGPON_FIFO_ERR_STS),
@@ -512,10 +509,7 @@ static int pon_mac_debug_show(struct seq_file *m, void *unused)
 		           airoha_xgpon_read(xpon, AIROHA_XGPON_RX_ERR_STS),
 		           airoha_xgpon_read(xpon, AIROHA_XGPON_DBG_BWM_CHK_CTRL),
 		           airoha_xgpon_read(xpon, AIROHA_XGPON_DBG_BWM_CHK_STS),
-		           airoha_xgpon_read(xpon, AIROHA_XGPON_MBI_MPI_STOP),
-		           xpon->stats.rx_mbi_header_overrun_irq_count,
-		           xpon->stats.rx_mbi_payload_overrun_irq_count,
-		           xpon->stats.mbi_reset_count);
+		           airoha_xgpon_read(xpon, AIROHA_XGPON_MBI_MPI_STOP));
 	}
 out:
 	mutex_unlock(&xpon->state_lock);

@@ -255,6 +255,11 @@ struct airoha_xpon_data_path_state {
 	bool configured;
 };
 
+enum airoha_xpon_restart_reason {
+	AIROHA_XPON_RESTART_DEACTIVATE = 1,
+	AIROHA_XPON_RESTART_MBI_OVERRUN,
+};
+
 struct airoha_xpon {
 	struct device *dev;
 	struct dentry *debug_dir;
@@ -284,6 +289,8 @@ struct airoha_xpon {
 	enum airoha_xpon_lifecycle lifecycle;
 	int last_start_error;
 	unsigned long no_sync_since;
+	unsigned long mbi_overrun_window;
+	unsigned int mbi_overrun_in_window;
 	int mac_irq;
 	int phy_irq;
 	atomic_t phy_events;
@@ -299,7 +306,7 @@ struct airoha_xpon {
 	atomic_t mbi_reset_pending;
 	enum airoha_xgpon_onu_state onu_state;
 	u16 onu_id;
-	u32 eqd;
+	u32 eqd; /* Cached hardware register value, including mode scaling. */
 	bool optical_signal;
 	/* The PCS profile identifies retained PMA calibration and line rate. */
 	enum airoha_pcs_pon_mode pcs_profile;

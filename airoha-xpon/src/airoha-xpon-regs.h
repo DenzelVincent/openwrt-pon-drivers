@@ -96,6 +96,10 @@
 /* FIFO_ERR_STS[8:7] are W1C; one IRQ can represent multiple MBI RX overruns. */
 #define AIROHA_XGPON_FIFO_ERR_RX_MBI_HEADER_OVERRUN  BIT(7)
 #define AIROHA_XGPON_FIFO_ERR_RX_MBI_PAYLOAD_OVERRUN BIT(8)
+#define AIROHA_XGPON_FIFO_ERR_RX_MBI_OVERRUN_MASK    \
+	(AIROHA_XGPON_FIFO_ERR_RX_MBI_HEADER_OVERRUN | \
+	 AIROHA_XGPON_FIFO_ERR_RX_MBI_PAYLOAD_OVERRUN)
+
 
 /* MBI connects GDM/CDM; MPI connects the digital PON PHY. Their done bits
  * confirm the respective stop requests.
@@ -137,6 +141,8 @@
 #define AIROHA_XGPON_BWM_O2349_NO_PLOAMU_ONLY_GRANT BIT(15)
 #define AIROHA_XGPON_BWM_O49_NO_DEFAULT_TCONT_GRANT BIT(16)
 #define AIROHA_XGPON_BWM_O2349_CONTINUOUS_GRANT     BIT(17)
+/* Stock AN7583 BWmap check baseline: optional grant filters disabled. */
+#define AIROHA_XGPON_BWM_CHK_CTRL_STOCK 0x00820000
 
 /*
  * Bits 3 and 4 select hardware generation and verification of OMCI MIC with
@@ -253,6 +259,9 @@
 #define AIROHA_XGPON_ONU_ID_VALID          BIT(15)
 #define AIROHA_XGPON_ONU_ID_MASK           GENMASK(9, 0)
 #define AIROHA_XGPON_ACTIVATION_STATE_MASK GENMASK(3, 0)
+/* MAC response time, in 64 upstream bit periods. */
+#define AIROHA_XGPON_RESPONSE_TIME_XGPON  0x0551
+#define AIROHA_XGPON_RESPONSE_TIME_XGSPON 0x1600
 #define AIROHA_XGPON_RESPONSE_TIME_MASK    GENMASK(13, 0)
 #define AIROHA_XGPON_O23_O4_SOFTWARE_REPLY BIT(0)
 

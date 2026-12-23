@@ -6,7 +6,7 @@ include $(TOPDIR)/rules.mk
 include $(INCLUDE_DIR)/kernel.mk
 
 PKG_NAME:=airoha-xpon
-PKG_RELEASE:=75
+PKG_RELEASE:=73
 PKG_LICENSE:=GPL-2.0-only
 
 include $(INCLUDE_DIR)/package.mk
@@ -17,7 +17,7 @@ define KernelPackage/airoha-xpon
   DEPENDS:=@(TARGET_airoha_an7581||TARGET_airoha_an7583) +kmod-airoha-pon-frontend
   FILES:=$(PKG_BUILD_DIR)/airoha-xpon.ko
   AUTOLOAD:=$(call AutoProbe,airoha-xpon)
-  MODPARAMS:=rx_mbi_threshold=32$(if $(CONFIG_TARGET_airoha_an7583), xgpon_stock_bwmap=1)
+  MODPARAMS:=$(if $(CONFIG_TARGET_airoha_an7583),xgpon_stock_bwmap=1)
   KCONFIG:=
 endef
 

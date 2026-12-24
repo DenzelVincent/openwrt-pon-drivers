@@ -299,6 +299,9 @@ struct airoha_xpon {
 	atomic_t tx_resync_pending;
 	/* Assign_Alloc-ID queues deferred data paths for link_work. */
 	atomic_t data_path_retry_pending;
+	/* Slow RX MBI overrun storms accumulate across the rate-limit window. */
+	unsigned int mbi_overrun_streak;
+	unsigned long mbi_reset_jiffies;
 	enum airoha_xgpon_onu_state onu_state;
 	u16 onu_id;
 	u32 eqd; /* Cached hardware register value, including mode scaling. */
@@ -335,6 +338,14 @@ struct airoha_xpon {
  * Every fifth recovery from attempt 2 also resets SCU; others reset PMA.
  */
 #define AIROHA_XPON_FULL_REINIT_PERIOD 5
+
+/*
+ * A slow RX MBI overrun storm can stay below the per-10s window threshold.
+ * Accumulate overruns and bound repeated resets with the same 60s cooldown
+ * used by the original self-heal patch.
+ */
+#define AIROHA_XPON_MBI_RECOVERY_THRESHOLD 32
+#define AIROHA_XPON_MBI_RECOVERY_MIN_MS    60000
 
 static inline u32 airoha_xgpon_read(struct airoha_xpon *xpon, u32 reg)
 {

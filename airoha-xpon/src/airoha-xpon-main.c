@@ -214,6 +214,8 @@ static int airoha_xpon_controller_start(void *priv)
 	atomic_set(&xpon->mac_restart_pending, 0);
 	atomic_set(&xpon->tx_resync_pending, 0);
 	atomic_set(&xpon->data_path_retry_pending, 0);
+	xpon->mbi_overrun_streak = 0;
+	xpon->mbi_reset_jiffies = jiffies;
 	atomic_set(&xpon->epon.pending_events, 0);
 	atomic_set(&xpon->epon.pending_error_events, 0);
 out_unlock:
@@ -459,9 +461,14 @@ static void airoha_xpon_link_work(struct work_struct *work)
 	if (!airoha_xpon_mode_is_epon(xpon->active_mode)) {
 		int restart = atomic_xchg(&xpon->mac_restart_pending, 0);
 
-		if (restart)
-			airoha_xpon_xgpon_restart_mac(xpon, restart == AIROHA_XPON_RESTART_MBI_OVERRUN ?
-				"RX MBI overrun" : "OLT Deactivate");
+		if (restart) {
+			bool recovered = restart == AIROHA_XPON_RESTART_MBI_OVERRUN &&
+			                 airoha_xpon_xgpon_recover_mbi_rx(xpon);
+
+			if (!recovered)
+				airoha_xpon_xgpon_restart_mac(xpon, restart == AIROHA_XPON_RESTART_MBI_OVERRUN ?
+					"RX MBI overrun" : "OLT Deactivate");
+		}
 		if (atomic_xchg(&xpon->data_path_retry_pending, 0))
 			airoha_xpon_retry_data_paths(xpon);
 	}
@@ -602,6 +609,8 @@ static int airoha_xpon_probe(struct platform_device *pdev)
 	atomic_set(&xpon->mac_restart_pending, 0);
 	atomic_set(&xpon->tx_resync_pending, 0);
 	atomic_set(&xpon->data_path_retry_pending, 0);
+	xpon->mbi_overrun_streak = 0;
+	xpon->mbi_reset_jiffies = jiffies;
 	atomic_set(&xpon->epon.discovery_gate_count, 0);
 	atomic_set(&xpon->epon.register_request_count, 0);
 	xpon->lifecycle = AIROHA_XPON_STOPPED;
